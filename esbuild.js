@@ -5,7 +5,8 @@ esbuild
     .build({
         entryPoints: ["./src/main.ts"],
         bundle: true,
-        minify: true,
+        minify: false,
+        charset: "utf8",
         outfile: "./dist/main.js",
         plugins: [GasPlugin],
     })
