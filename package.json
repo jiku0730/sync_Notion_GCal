@@ -8,16 +8,25 @@
     "build": "node esbuild.js",
     "push": "clasp push",
     "open": "clasp open-script",
-    "deploy": "npm run build && npm run push"
+    "deploy": "npm run build && npm run push",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix",
+    "format": "prettier --write src",
+    "format:check": "prettier --check src"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@google/clasp": "^3.2.0",
     "@types/google-apps-script": "^2.0.8",
     "esbuild": "^0.27.3",
     "esbuild-gas-plugin": "^0.10.0",
-    "typescript": "^5.9.3"
+    "eslint": "^10.0.2",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.8.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.56.1"
   }
 }
