@@ -5,15 +5,16 @@
   "type": "module",
   "main": "./src/main.ts",
   "scripts": {
-      "build": "node esbuild.js",
-      "push": "clasp push",
-      "open": "clasp open-script", 
-      "deploy": "npm run build && npm run push"
-    },
+    "build": "node esbuild.js",
+    "push": "clasp push",
+    "open": "clasp open-script",
+    "deploy": "npm run build && npm run push"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@google/clasp": "^3.2.0",
     "@types/google-apps-script": "^2.0.8",
     "esbuild": "^0.27.3",
     "esbuild-gas-plugin": "^0.10.0",
