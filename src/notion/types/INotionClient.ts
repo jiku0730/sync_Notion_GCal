@@ -21,7 +21,7 @@ export interface UpdatePageParams {
 
 export interface INotionClient {
     initDatabase(): string;
-    createPage(params: CreatePageParams): void;
+    createPage(params: CreatePageParams): string;
     queryPageByCalendarEventId(calendarEventId: string): NotionPage | null;
     updatePage(pageId: string, params: UpdatePageParams): void;
     getAllPages(): NotionPage[];

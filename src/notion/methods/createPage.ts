@@ -1,10 +1,14 @@
 import type { CreatePageParams } from "../types/INotionClient.js";
 
+interface NotionCreatePageResponse {
+    id: string;
+}
+
 export const createPage = (
     token: string,
     databaseId: string,
     { title, startTime, endTime, calendarEventId }: CreatePageParams,
-): void => {
+): string => {
     const payload = {
         parent: { database_id: databaseId },
         properties: {
@@ -33,5 +37,8 @@ export const createPage = (
         payload: JSON.stringify(payload),
     });
 
-    console.log("Notionページ作成:", response.getResponseCode());
+    const data = JSON.parse(response.getContentText()) as NotionCreatePageResponse;
+    const pageUrl = `https://www.notion.so/${data.id.replace(/-/g, "")}`;
+    console.log("Notionページ作成:", pageUrl);
+    return pageUrl;
 };

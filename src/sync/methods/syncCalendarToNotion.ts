@@ -19,6 +19,10 @@ export const syncCalendarToNotion = (
     const rangeEnd = new Date(now.getTime() + SYNC_RANGE_DAYS * 24 * 60 * 60 * 1000);
     const events = calendarClient.getEventsBetween(rangeStart, rangeEnd);
 
+    // NotionのページをすべてMapに展開（API呼び出しを1回に抑える）
+    const notionPages = notionClient.getAllPages();
+    const notionPageMap = new Map(notionPages.map((page) => [page.calendarEventId, page]));
+
     // getLastUpdated() > lastSyncTime のイベントだけに絞る
     const updatedEvents = events.filter((event) => event.getLastUpdated() > lastSyncTime);
 
@@ -26,29 +30,36 @@ export const syncCalendarToNotion = (
 
     for (const event of updatedEvents) {
         const calendarEventId = event.getId();
-        const existingPage = notionClient.queryPageByCalendarEventId(calendarEventId);
+        const existingPage = notionPageMap.get(calendarEventId) ?? null;
+
+        let notionPageUrl: string;
 
         if (existingPage === null) {
-            notionClient.createPage({
+            notionPageUrl = notionClient.createPage({
                 title: event.getTitle(),
                 startTime: event.getStartTime(),
                 endTime: event.getEndTime(),
                 calendarEventId,
             });
-            console.log(`作成: ${event.getTitle()}`);
+            console.log(`作成: ${event.getTitle()} → ${notionPageUrl}`);
         } else {
             notionClient.updatePage(existingPage.pageId, {
                 title: event.getTitle(),
                 startTime: event.getStartTime(),
                 endTime: event.getEndTime(),
             });
-            console.log(`更新: ${event.getTitle()}`);
+            notionPageUrl = `https://www.notion.so/${existingPage.pageId.replace(/-/g, "")}`;
+            console.log(`更新: ${event.getTitle()} → ${notionPageUrl}`);
+        }
+
+        // DescriptionがすでにNotionURLと一致している場合はスキップ（不要なカレンダー更新を防ぐ）
+        if (event.getDescription() !== notionPageUrl) {
+            calendarClient.setEventDescription(event, notionPageUrl);
         }
     }
 
     // 削除検知: CalendarにないNotionページをアーカイブ
     const calendarEventIds = new Set(events.map((event) => event.getId()));
-    const notionPages = notionClient.getAllPages();
     const deletedPages = notionPages.filter((page) => !calendarEventIds.has(page.calendarEventId));
 
     console.log(`削除イベント数: ${deletedPages.length}`);

@@ -17,6 +17,7 @@ const makeEvent = (
     id: string,
     title: string,
     lastUpdated: Date,
+    description = "",
 ): GoogleAppsScript.Calendar.CalendarEvent =>
     ({
         getId: () => id,
@@ -24,7 +25,24 @@ const makeEvent = (
         getStartTime: () => new Date("2026-03-10T10:00:00"),
         getEndTime: () => new Date("2026-03-10T11:00:00"),
         getLastUpdated: () => lastUpdated,
+        getDescription: () => description,
     }) as unknown as GoogleAppsScript.Calendar.CalendarEvent;
+
+const makeCalendarClient = (events: GoogleAppsScript.Calendar.CalendarEvent[]): ICalendarClient =>
+    ({
+        getEventsBetween: vi.fn().mockReturnValue(events),
+        setEventDescription: vi.fn(),
+    }) as unknown as ICalendarClient;
+
+const makeNotionClient = (overrides: Partial<INotionClient> = {}): INotionClient =>
+    ({
+        queryPageByCalendarEventId: vi.fn().mockReturnValue(null),
+        createPage: vi.fn().mockReturnValue("https://www.notion.so/page-url"),
+        updatePage: vi.fn(),
+        getAllPages: vi.fn().mockReturnValue([]),
+        archivePage: vi.fn(),
+        ...overrides,
+    }) as unknown as INotionClient;
 
 describe("syncCalendarToNotion", () => {
     beforeEach(() => {
@@ -38,17 +56,8 @@ describe("syncCalendarToNotion", () => {
         const oldEvent = makeEvent("old-id", "古いイベント", new Date("2026-03-10T08:00:00"));
         const newEvent = makeEvent("new-id", "新しいイベント", new Date("2026-03-10T10:00:00"));
 
-        const calendarClient = {
-            getEventsBetween: vi.fn().mockReturnValue([oldEvent, newEvent]),
-        } as unknown as ICalendarClient;
-
-        const notionClient = {
-            queryPageByCalendarEventId: vi.fn().mockReturnValue(null),
-            createPage: vi.fn(),
-            updatePage: vi.fn(),
-            getAllPages: vi.fn().mockReturnValue([]),
-            archivePage: vi.fn(),
-        } as unknown as INotionClient;
+        const calendarClient = makeCalendarClient([oldEvent, newEvent]);
+        const notionClient = makeNotionClient();
 
         syncCalendarToNotion(calendarClient, notionClient);
 
@@ -62,18 +71,8 @@ describe("syncCalendarToNotion", () => {
         mockGetProperty.mockReturnValue(null);
 
         const event = makeEvent("event-id", "新規イベント", new Date("2026-03-10T10:00:00"));
-
-        const calendarClient = {
-            getEventsBetween: vi.fn().mockReturnValue([event]),
-        } as unknown as ICalendarClient;
-
-        const notionClient = {
-            queryPageByCalendarEventId: vi.fn().mockReturnValue(null),
-            createPage: vi.fn(),
-            updatePage: vi.fn(),
-            getAllPages: vi.fn().mockReturnValue([]),
-            archivePage: vi.fn(),
-        } as unknown as INotionClient;
+        const calendarClient = makeCalendarClient([event]);
+        const notionClient = makeNotionClient();
 
         syncCalendarToNotion(calendarClient, notionClient);
 
@@ -81,22 +80,39 @@ describe("syncCalendarToNotion", () => {
         expect(notionClient.updatePage).not.toHaveBeenCalled();
     });
 
+    it("ページ作成後にカレンダーイベントのDescriptionにNotionのURLを設定する", () => {
+        mockGetProperty.mockReturnValue(null);
+
+        const event = makeEvent("event-id", "新規イベント", new Date("2026-03-10T10:00:00"));
+        const calendarClient = makeCalendarClient([event]);
+        const notionClient = makeNotionClient({
+            createPage: vi.fn().mockReturnValue("https://www.notion.so/abc123"),
+        });
+
+        syncCalendarToNotion(calendarClient, notionClient);
+
+        expect(calendarClient.setEventDescription).toHaveBeenCalledWith(
+            event,
+            "https://www.notion.so/abc123",
+        );
+    });
+
     it("Notionに既存ページがある場合はupdatePageを呼ぶ", () => {
         mockGetProperty.mockReturnValue(null);
 
         const event = makeEvent("event-id", "更新イベント", new Date("2026-03-10T10:00:00"));
-
-        const calendarClient = {
-            getEventsBetween: vi.fn().mockReturnValue([event]),
-        } as unknown as ICalendarClient;
-
-        const notionClient = {
-            queryPageByCalendarEventId: vi.fn().mockReturnValue({ pageId: "page-001" }),
-            createPage: vi.fn(),
-            updatePage: vi.fn(),
-            getAllPages: vi.fn().mockReturnValue([]),
-            archivePage: vi.fn(),
-        } as unknown as INotionClient;
+        const calendarClient = makeCalendarClient([event]);
+        const notionClient = makeNotionClient({
+            getAllPages: vi.fn().mockReturnValue([
+                {
+                    pageId: "page-001",
+                    title: "更新イベント",
+                    startTime: new Date(),
+                    endTime: new Date(),
+                    calendarEventId: "event-id",
+                },
+            ]),
+        });
 
         syncCalendarToNotion(calendarClient, notionClient);
 
@@ -107,20 +123,56 @@ describe("syncCalendarToNotion", () => {
         expect(notionClient.createPage).not.toHaveBeenCalled();
     });
 
+    it("updatePage後もDescriptionにNotionのURLを設定する", () => {
+        mockGetProperty.mockReturnValue(null);
+
+        const event = makeEvent("event-id", "更新イベント", new Date("2026-03-10T10:00:00"));
+        const calendarClient = makeCalendarClient([event]);
+        const notionClient = makeNotionClient({
+            getAllPages: vi.fn().mockReturnValue([
+                {
+                    pageId: "page001",
+                    title: "更新イベント",
+                    startTime: new Date(),
+                    endTime: new Date(),
+                    calendarEventId: "event-id",
+                },
+            ]),
+        });
+
+        syncCalendarToNotion(calendarClient, notionClient);
+
+        expect(calendarClient.setEventDescription).toHaveBeenCalledWith(
+            event,
+            "https://www.notion.so/page001",
+        );
+    });
+
+    it("DescriptionがすでにNotionURLと一致している場合はsetEventDescriptionを呼ばない", () => {
+        mockGetProperty.mockReturnValue(null);
+
+        const notionUrl = "https://www.notion.so/abc123";
+        const event = makeEvent(
+            "event-id",
+            "新規イベント",
+            new Date("2026-03-10T10:00:00"),
+            notionUrl, // descriptionにURLが既にセットされている
+        );
+        const calendarClient = makeCalendarClient([event]);
+        const notionClient = makeNotionClient({
+            createPage: vi.fn().mockReturnValue(notionUrl),
+        });
+
+        syncCalendarToNotion(calendarClient, notionClient);
+
+        expect(calendarClient.setEventDescription).not.toHaveBeenCalled();
+    });
+
     it("同期後にLAST_SYNC_TIMEを更新する", () => {
         mockGetProperty.mockReturnValue(null);
 
-        const calendarClient = {
-            getEventsBetween: vi.fn().mockReturnValue([]),
-        } as unknown as ICalendarClient;
-
-        const notionClient = {
-            queryPageByCalendarEventId: vi.fn(),
-            createPage: vi.fn(),
-            updatePage: vi.fn(),
-            getAllPages: vi.fn().mockReturnValue([]),
-            archivePage: vi.fn(),
-        } as unknown as INotionClient;
+        const calendarClient = makeCalendarClient([]);
+        const notionClient = makeNotionClient();
 
         syncCalendarToNotion(calendarClient, notionClient);
 
@@ -131,15 +183,8 @@ describe("syncCalendarToNotion", () => {
         mockGetProperty.mockReturnValue(null);
 
         const event = makeEvent("event-id", "残るイベント", new Date("2026-03-10T10:00:00"));
-
-        const calendarClient = {
-            getEventsBetween: vi.fn().mockReturnValue([event]),
-        } as unknown as ICalendarClient;
-
-        const notionClient = {
-            queryPageByCalendarEventId: vi.fn().mockReturnValue(null),
-            createPage: vi.fn(),
-            updatePage: vi.fn(),
+        const calendarClient = makeCalendarClient([event]);
+        const notionClient = makeNotionClient({
             getAllPages: vi.fn().mockReturnValue([
                 {
                     pageId: "page-alive",
@@ -156,8 +201,7 @@ describe("syncCalendarToNotion", () => {
                     calendarEventId: "deleted-event-id",
                 },
             ]),
-            archivePage: vi.fn(),
-        } as unknown as INotionClient;
+        });
 
         syncCalendarToNotion(calendarClient, notionClient);
 
@@ -169,15 +213,8 @@ describe("syncCalendarToNotion", () => {
         mockGetProperty.mockReturnValue(null);
 
         const event = makeEvent("event-id", "イベント", new Date("2026-03-10T10:00:00"));
-
-        const calendarClient = {
-            getEventsBetween: vi.fn().mockReturnValue([event]),
-        } as unknown as ICalendarClient;
-
-        const notionClient = {
-            queryPageByCalendarEventId: vi.fn().mockReturnValue(null),
-            createPage: vi.fn(),
-            updatePage: vi.fn(),
+        const calendarClient = makeCalendarClient([event]);
+        const notionClient = makeNotionClient({
             getAllPages: vi.fn().mockReturnValue([
                 {
                     pageId: "page-alive",
@@ -187,8 +224,7 @@ describe("syncCalendarToNotion", () => {
                     calendarEventId: "event-id",
                 },
             ]),
-            archivePage: vi.fn(),
-        } as unknown as INotionClient;
+        });
 
         syncCalendarToNotion(calendarClient, notionClient);
 
