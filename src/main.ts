@@ -8,6 +8,7 @@ interface Global {
     App: typeof App;
     InitDatabase: () => void;
     Sync: () => void;
+    SetupTrigger: () => void;
 }
 declare const global: Global;
 
@@ -28,4 +29,17 @@ global.InitDatabase = () => {
 global.Sync = () => {
     const syncService = createSyncService(createCalendarClient(), createNotionClient());
     syncService.syncCalendarToNotion();
+};
+
+global.SetupTrigger = () => {
+    // 既存のSyncトリガーを削除してから再作成する
+    const triggers = ScriptApp.getProjectTriggers();
+    for (const trigger of triggers) {
+        if (trigger.getHandlerFunction() === "Sync") {
+            ScriptApp.deleteTrigger(trigger);
+        }
+    }
+
+    ScriptApp.newTrigger("Sync").timeBased().everyMinutes(5).create();
+    console.log("Syncトリガーを5分間隔で設定しました");
 };
