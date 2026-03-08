@@ -8,4 +8,5 @@ export interface CreateEventParams {
 export interface ICalendarClient {
     getUpcomingEvents(days: number): GoogleAppsScript.Calendar.CalendarEvent[];
     createEvent(params: CreateEventParams): GoogleAppsScript.Calendar.CalendarEvent;
+    getEventsBetween(start: Date, end: Date): GoogleAppsScript.Calendar.CalendarEvent[];
 }
