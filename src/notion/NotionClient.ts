@@ -1,6 +1,6 @@
-import type { INotionClient } from "./INotionClient.js";
-import { createPage } from "./createPage.js";
-import { initDatabase } from "./initDatabase.js";
+import type { INotionClient } from "./types/INotionClient.js";
+import { createPage } from "./methods/createPage.js";
+import { initDatabase } from "./methods/initDatabase.js";
 
 export const createNotionClient = (): INotionClient => {
     const props = PropertiesService.getScriptProperties();

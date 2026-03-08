@@ -1,4 +1,4 @@
-import type { CreateEventParams } from "./ICalendarClient.js";
+import type { CreateEventParams } from "../types/ICalendarClient.js";
 
 export const createEvent = (
     calendar: GoogleAppsScript.Calendar.Calendar,

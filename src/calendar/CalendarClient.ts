@@ -1,7 +1,7 @@
-import type { ICalendarClient } from "./ICalendarClient.js";
-import { createEvent } from "./createEvent.js";
-import { getEventsBetween } from "./getEventsBetween.js";
-import { getUpcomingEvents } from "./getUpcomingEvents.js";
+import type { ICalendarClient } from "./types/ICalendarClient.js";
+import { createEvent } from "./methods/createEvent.js";
+import { getEventsBetween } from "./methods/getEventsBetween.js";
+import { getUpcomingEvents } from "./methods/getUpcomingEvents.js";
 
 export const createCalendarClient = (): ICalendarClient => {
     const calendar = CalendarApp.getDefaultCalendar();

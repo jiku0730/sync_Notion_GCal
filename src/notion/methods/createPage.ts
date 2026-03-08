@@ -1,4 +1,4 @@
-import type { CreatePageParams } from "./INotionClient.js";
+import type { CreatePageParams } from "../types/INotionClient.js";
 
 export const createPage = (
     token: string,
