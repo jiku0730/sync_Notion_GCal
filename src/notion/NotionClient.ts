@@ -1,5 +1,7 @@
 import type { INotionClient } from "./types/INotionClient.js";
+import { archivePage } from "./methods/archivePage.js";
 import { createPage } from "./methods/createPage.js";
+import { getAllPages } from "./methods/getAllPages.js";
 import { initDatabase } from "./methods/initDatabase.js";
 import { queryPageByCalendarEventId } from "./methods/queryPageByCalendarEventId.js";
 import { updatePage } from "./methods/updatePage.js";
@@ -28,5 +30,7 @@ export const createNotionClient = (): INotionClient => {
         queryPageByCalendarEventId: (calendarEventId) =>
             queryPageByCalendarEventId(token, databaseId, calendarEventId),
         updatePage: (pageId, params) => updatePage(token, pageId, params),
+        getAllPages: () => getAllPages(token, databaseId),
+        archivePage: (pageId) => archivePage(token, pageId),
     };
 };

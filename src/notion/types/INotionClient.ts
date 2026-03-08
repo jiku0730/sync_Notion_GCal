@@ -24,4 +24,6 @@ export interface INotionClient {
     createPage(params: CreatePageParams): void;
     queryPageByCalendarEventId(calendarEventId: string): NotionPage | null;
     updatePage(pageId: string, params: UpdatePageParams): void;
+    getAllPages(): NotionPage[];
+    archivePage(pageId: string): void;
 }
