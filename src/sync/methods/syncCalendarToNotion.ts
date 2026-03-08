@@ -46,5 +46,17 @@ export const syncCalendarToNotion = (
         }
     }
 
+    // 削除検知: CalendarにないNotionページをアーカイブ
+    const calendarEventIds = new Set(events.map((event) => event.getId()));
+    const notionPages = notionClient.getAllPages();
+    const deletedPages = notionPages.filter((page) => !calendarEventIds.has(page.calendarEventId));
+
+    console.log(`削除イベント数: ${deletedPages.length}`);
+
+    for (const page of deletedPages) {
+        notionClient.archivePage(page.pageId);
+        console.log(`アーカイブ: ${page.title}`);
+    }
+
     props.setProperty(LAST_SYNC_TIME_KEY, now.toISOString());
 };
